@@ -1,0 +1,772 @@
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BuildAI - Intelligent Construction Intake</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js for Cost Estimates -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            yellow: '#FACC15',
+                            dark: '#1a1a1a',
+                            charcoal: '#2D3748',
+                            light: '#F7FAFC'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Oswald', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .hero-overlay {
+            background: linear-gradient(to right, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.6));
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .step-circle {
+            transition: all 0.3s ease;
+        }
+
+        .upload-zone {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%23E2E8F0FF' stroke-width='2' stroke-dasharray='12%2c 12' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+        }
+
+        .chat-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background-color: #CBD5E0;
+            border-radius: 20px;
+        }
+
+        /* Fade In Animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #FACC15;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex-shrink-0 flex items-center gap-2">
+                    <div class="w-10 h-10 bg-brand-yellow rounded flex items-center justify-center">
+                        <i class="fa-solid fa-helmet-safety text-slate-900 text-xl"></i>
+                    </div>
+                    <span class="font-display font-bold text-2xl tracking-tight text-slate-900">BUILD<span class="text-brand-yellow">AI</span></span>
+                </div>
+                <div class="hidden md:flex space-x-8">
+                     <a href="#" class="text-slate-600 hover:text-brand-yellow font-medium transition">Home</a>
+                    <a href="#" class="text-slate-600 hover:text-brand-yellow font-medium transition">How it Works</a>
+                    <a href="#" class="text-slate-600 hover:text-brand-yellow font-medium transition">Portfolio</a>
+                    <a href="#contact" class="text-slate-600 hover:text-brand-yellow font-medium transition">Contact</a>
+                </div>
+                <button onclick="scrollToIntake()" class="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2.5 rounded-md font-medium transition all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    Start Project
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Dashboard View (Hidden initially) -->
+    <div id="dashboard-view" class="fixed inset-0 z-[60] bg-white hidden">
+        <div class="h-full flex flex-col md:flex-row overflow-hidden">
+            <!-- Sidebar -->
+            <div class="w-full md:w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between">
+                <div>
+                    <div class="p-6 border-b border-slate-800">
+                        <div class="font-display font-bold text-xl tracking-tight">BUILD<span class="text-brand-yellow">AI</span></div>
+                        <p class="text-xs text-slate-400 mt-1">Project Dashboard</p>
+                    </div>
+                    <div class="p-4 space-y-2">
+                        <div class="p-3 bg-slate-800 rounded text-sm text-brand-yellow font-medium flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-chart-pie"></i> Overview
+                        </div>
+                        <div class="p-3 hover:bg-slate-800 rounded text-sm text-slate-300 flex items-center gap-2 cursor-pointer transition">
+                            <i class="fa-solid fa-image"></i> AI Renderings
+                        </div>
+                        <div class="p-3 hover:bg-slate-800 rounded text-sm text-slate-300 flex items-center gap-2 cursor-pointer transition">
+                            <i class="fa-solid fa-file-invoice-dollar"></i> Cost Breakdown
+                        </div>
+                        <div class="p-3 hover:bg-slate-800 rounded text-sm text-slate-300 flex items-center gap-2 cursor-pointer transition">
+                            <i class="fa-solid fa-comments"></i> Assistant Chat
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 border-t border-slate-800">
+                    <button onclick="closeDashboard()" class="w-full text-left text-xs text-slate-400 hover:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i> Back to Home
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Content -->
+            <div class="flex-1 flex flex-col h-full overflow-hidden bg-slate-50 relative">
+                <!-- Header -->
+                <div class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-sm z-10">
+                    <h2 class="font-display font-semibold text-lg text-slate-800">Project Alpha: Residential Renovation</h2>
+                    <div class="flex items-center gap-3">
+                        <span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-bold rounded-full border border-green-200">
+                            AI Analysis Complete
+                        </span>
+                        <button class="bg-brand-yellow hover:bg-yellow-500 text-slate-900 text-sm font-bold px-4 py-2 rounded shadow transition">
+                            Download Proposal PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scrollable Content -->
+                <div class="flex-1 overflow-y-auto p-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        <!-- Left Column: Visuals -->
+                        <div class="lg:col-span-2 space-y-6">
+                            <!-- AI Renderings Grid -->
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 fade-in">
+                                <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-brand-yellow"></i> AI-Generated Concepts
+                                </h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="group relative overflow-hidden rounded-lg h-64 bg-slate-200">
+                                        <img src="https://images.unsplash.com/photo-1600596542815-e32c2159f244?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Modern Home" class="object-cover w-full h-full group-hover:scale-110 transition duration-700">
+                                        <div class="absolute bottom-0 left-0 right-0 bg-black/60 p-3 translate-y-full group-hover:translate-y-0 transition duration-300">
+                                            <p class="text-white text-sm font-medium">Exterior Modernization</p>
+                                        </div>
+                                    </div>
+                                    <div class="group relative overflow-hidden rounded-lg h-64 bg-slate-200">
+                                        <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Interior Design" class="object-cover w-full h-full group-hover:scale-110 transition duration-700">
+                                        <div class="absolute bottom-0 left-0 right-0 bg-black/60 p-3 translate-y-full group-hover:translate-y-0 transition duration-300">
+                                            <p class="text-white text-sm font-medium">Interior Layout Optimization</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Map/Property -->
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 fade-in" style="animation-delay: 0.1s;">
+                                <h3 class="text-lg font-bold mb-4">Property Analysis</h3>
+                                <div class="h-64 bg-slate-100 rounded-lg flex items-center justify-center relative overflow-hidden">
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/e/ec/World_map_blank_without_borders.svg" class="absolute inset-0 w-full h-full object-cover opacity-40">
+                                    <div class="bg-white/90 backdrop-blur p-4 rounded shadow-lg text-center z-10">
+                                        <p class="font-bold text-slate-800">Location Viability: 98%</p>
+                                        <p class="text-xs text-slate-500">Based on zoning and site accessibility</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Stats & Chat -->
+                        <div class="space-y-6">
+                            <!-- Cost Estimate -->
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 fade-in" style="animation-delay: 0.2s;">
+                                <h3 class="text-lg font-bold mb-4">Estimated Budget</h3>
+                                <canvas id="budgetChart" height="200"></canvas>
+                                <div class="mt-4 pt-4 border-t border-slate-100">
+                                    <div class="flex justify-between mb-2">
+                                        <span class="text-slate-500 text-sm">Labor</span>
+                                        <span class="font-medium">$120,000</span>
+                                    </div>
+                                    <div class="flex justify-between mb-2">
+                                        <span class="text-slate-500 text-sm">Materials</span>
+                                        <span class="font-medium">$85,000</span>
+                                    </div>
+                                    <div class="flex justify-between font-bold text-brand-yellow pt-2">
+                                        <span class="text-slate-800">Total Range</span>
+                                        <span id="total-cost-display">$185k - $215k</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AI Chat Assistant -->
+                            <div class="bg-slate-900 text-white rounded-xl shadow-lg border border-slate-800 flex flex-col h-96 fade-in" style="animation-delay: 0.3s;">
+                                <div class="p-4 border-b border-slate-800 flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span class="font-medium text-sm">AI Construction Assistant</span>
+                                </div>
+                                <div class="flex-1 p-4 overflow-y-auto chat-scroll space-y-3 text-sm" id="chat-container">
+                                    <div class="bg-slate-800 p-3 rounded-lg rounded-tl-none self-start max-w-[90%] animate-pulse">
+                                        Hello! I've analyzed your project details. Based on the scope, the estimated timeline is 6 months. Do you have questions about materials?
+                                    </div>
+                                </div>
+                                <div class="p-3 border-t border-slate-800">
+                                    <div class="flex gap-2">
+                                        <input type="text" id="chatInput" class="flex-1 bg-slate-800 border-none text-white text-sm rounded px-3 py-2 focus:ring-1 focus:ring-brand-yellow" placeholder="Ask about your project...">
+                                        <button onclick="sendChat()" class="bg-brand-yellow text-slate-900 px-3 py-2 rounded hover:bg-white transition"><i class="fa-solid fa-paper-plane"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <div id="hero" class="relative h-full min-h-screen flex items-center justify-center overflow-hidden">
+        <!-- Background Image -->
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Architecture Background" class="w-full h-full object-cover">
+            <div class="absolute inset-0 hero-overlay"></div>
+        </div>
+
+        <div class="relative z-10 text-center px-4 max-w-4xl mx-auto mt-16">
+            <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur text-brand-yellow border border-white/20 rounded-full px-4 py-1.5 mb-6 animate-bounce">
+                <i class="fa-solid fa-robot"></i>
+                <span class="text-white text-sm font-medium tracking-wide">AI-Enhanced Design System</span>
+            </div>
+            <h1 class="text-5xl md:text-7xl font-display font-bold text-white mb-6 leading-tight">
+                Start Your <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-yellow to-white">Dream Build</span> with Precision.
+            </h1>
+            <p class="text-xl text-slate-300 mb-10 max-w-2xl mx-auto font-light">
+                Submit your project details, upload site photos, and let our AI engine generate renderings, cost estimates, and a preliminary proposal in minutes.
+            </p>
+            <button onclick="scrollToIntake()" class="group bg-white text-slate-900 px-8 py-4 rounded-md font-bold text-lg hover:bg-brand-yellow transition shadow-2xl hover:shadow-brand-yellow/20 flex items-center gap-3 mx-auto">
+                <span>Start Your Project</span>
+                <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+            </button>
+        </div>
+        
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce text-white opacity-70">
+            <i class="fa-solid fa-chevron-down text-2xl"></i>
+        </div>
+    </div>
+
+    <!-- How It Works -->
+    <section class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-base font-bold text-brand-yellow uppercase tracking-wider mb-2">Workflow</h2>
+                <h3 class="text-3xl md:text-4xl font-display font-bold text-slate-900">From Concept to Proposal</h3>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Step 1 -->
+                <div class="text-center p-6 hover:bg-slate-50 rounded-xl transition duration-300">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-900 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl border-2 border-transparent hover:border-brand-yellow transition">
+                        <i class="fa-regular fa-file-lines"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-3">1. Submit Details</h4>
+                    <p class="text-slate-500 text-sm leading-relaxed">Fill out the smart intake form with your project scope and budget preferences.</p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="text-center p-6 hover:bg-slate-50 rounded-xl transition duration-300">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-900 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl border-2 border-transparent hover:border-brand-yellow transition">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-3">2. Site Upload</h4>
+                    <p class="text-slate-500 text-sm leading-relaxed">Upload photos of the property. Our AI analyzes site conditions and accessibility.</p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="text-center p-6 hover:bg-slate-50 rounded-xl transition duration-300">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-900 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl border-2 border-transparent hover:border-brand-yellow transition">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-3">3. AI Generation</h4>
+                    <p class="text-slate-500 text-sm leading-relaxed">Receive instant conceptual renderings, material lists, and cost breakdowns.</p>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="text-center p-6 hover:bg-slate-50 rounded-xl transition duration-300">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-900 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl border-2 border-transparent hover:border-brand-yellow transition">
+                        <i class="fa-solid fa-file-signature"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-3">4. Proposal</h4>
+                    <p class="text-slate-500 text-sm leading-relaxed">Review the generated proposal, chat with your assistant, and book a consultation.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Project Intake Form Section -->
+    <section id="intake-form" class="py-24 bg-slate-50 relative">
+        <!-- Decoration -->
+        <div class="absolute top-0 right-0 w-1/3 h-full bg-slate-100 skew-x-12 z-0 opacity-50"></div>
+
+        <div class="max-w-5xl mx-auto px-4 relative z-10">
+            <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+                <!-- Form Header -->
+                <div class="bg-slate-900 p-8 text-white flex justify-between items-center">
+                    <div>
+                        <h3 class="text-2xl font-display font-bold">Project Intake System</h3>
+                        <p class="text-slate-400 text-sm mt-1">Please complete the steps below to generate your estimate.</p>
+                    </div>
+                    
+                    <!-- Progress Steps -->
+                    <div class="hidden md:flex space-x-4 items-center">
+                        <div class="flex items-center step-active">
+                            <div class="w-6 h-6 rounded-full bg-brand-yellow text-slate-900 flex items-center justify-center text-xs font-bold">1</div>
+                            <div class="w-24 h-1 bg-slate-700 ml-2 rounded-full overflow-hidden">
+                                <div id="progress-bar-1" class="h-full bg-brand-yellow w-full"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="w-6 h-6 rounded-full bg-slate-800 text-slate-400 border border-slate-600 flex items-center justify-center text-xs font-bold">2</div>
+                            <div class="w-24 h-1 bg-slate-700 ml-2 rounded-full">
+                                <div id="progress-bar-2" class="h-full bg-slate-600 w-0 transition-all duration-500"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="w-6 h-6 rounded-full bg-slate-800 text-slate-400 border border-slate-600 flex items-center justify-center text-xs font-bold">3</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Body -->
+                <div class="p-8 md:p-12 min-h-[500px] flex flex-col justify-center">
+                    
+                    <!-- Error Message Container -->
+                    <div id="error-msg" class="hidden bg-red-50 text-red-500 text-sm p-3 rounded mb-4 text-center"></div>
+
+                    <!-- STEP 1: Details -->
+                    <form id="step-1-form" class="fade-in space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Project Type</label>
+                                <select id="projectType" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3">
+                                    <option value="">Select Type...</option>
+                                    <option value="home">New Home Build</option>
+                                    <option value="reno">Full Renovation</option>
+                                    <option value="comm">Commercial</option>
+                                    <option value="addition">Home Addition</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Estimated Budget</label>
+                                <select id="budget" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3">
+                                    <option value="">Select Budget...</option>
+                                    <option value="<50k">Under $50k</option>
+                                    <option value="50-100k">$50k - $100k</option>
+                                    <option value="100-250k">$100k - $250k</option>
+                                    <option value="250k+">$250k+</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Project Description</label>
+                            <textarea id="description" rows="4" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3" placeholder="Tell us about your vision, style preferences, and specific requirements..."></textarea>
+                        </div>
+                        <div class="flex justify-end pt-4">
+                            <button type="button" onclick="nextStep(1)" class="bg-slate-900 text-white px-8 py-3 rounded-md font-medium hover:bg-slate-800 transition shadow-lg">
+                                Next Step <i class="fa-solid fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- STEP 2: Personal Info & Property -->
+                    <form id="step-2-form" class="hidden fade-in space-y-6">
+                        <h4 class="font-bold text-slate-800 border-b pb-2">Personal Information</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Full Name</label>
+                                <input type="text" id="full-name" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Email Address</label>
+                                <input type="email" id="email" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Phone Number</label>
+                                <input type="tel" id="phone" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Project Timeline</label>
+                                <select id="timeline" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3">
+                                    <option value="">When do you want to start?</option>
+                                    <option value="immediately">Immediately</option>
+                                    <option value="1month">1-3 Months</option>
+                                    <option value="3months">3-6 Months</option>
+                                    <option value="later">Planning Phase</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex justify-between pt-4">
+                            <button type="button" onclick="prevStep(2)" class="text-slate-500 hover:text-slate-800 font-medium px-4 py-3">
+                                <i class="fa-solid fa-arrow-left mr-2"></i> Back
+                            </button>
+                            <button type="button" onclick="nextStep(2)" class="bg-brand-yellow text-slate-900 px-8 py-3 rounded-md font-bold hover:bg-yellow-400 transition shadow-lg">
+                                Next Step <i class="fa-solid fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- STEP 3: Media Upload -->
+                    <form id="step-3-form" class="hidden fade-in space-y-6">
+                        <h4 class="font-bold text-slate-800 border-b pb-2">Site Details & Media</h4>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                             <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Property Address</label>
+                                <input type="text" id="address" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Lot Size (approx)</label>
+                                <input type="text" id="lot-size" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-brand-yellow focus:ring-brand-yellow border p-3" placeholder="e.g. 0.25 Acres">
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Upload Site Photos / Documents</label>
+                            <div class="upload-zone h-48 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-50 transition-colors relative" onclick="document.getElementById('file-input').click()">
+                                <input type="file" id="file-input" class="hidden" multiple accept=".jpg,.png,.pdf">
+                                <i class="fa-solid fa-cloud-arrow-up text-4xl text-slate-400 mb-3"></i>
+                                <p class="text-slate-600 font-medium">Drag & drop files here, or click to browse</p>
+                                <p class="text-slate-400 text-xs mt-1">Supports JPG, PNG, PDF</p>
+                                <div id="file-list" class="mt-3 text-sm text-brand-yellow font-medium"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between pt-4">
+                            <button type="button" onclick="prevStep(3)" class="text-slate-500 hover:text-slate-800 font-medium px-4 py-3">
+                                <i class="fa-solid fa-arrow-left mr-2"></i> Back
+                            </button>
+                            <button type="button" onclick="submitForm()" id="submit-btn" class="bg-slate-900 text-white px-8 py-3 rounded-md font-bold hover:bg-slate-800 transition shadow-lg flex items-center gap-2">
+                                Generate Proposal <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Processing State -->
+                    <div id="processing-state" class="hidden text-center py-20">
+                        <div class="loader mx-auto mb-6"></div>
+                        <h3 class="text-2xl font-bold text-slate-800">Analyzing Project Data...</h3>
+                        <p class="text-slate-500 mt-2">Generating renderings, estimating materials, and configuring AI assistant.</p>
+                        
+                        <!-- Animated Steps -->
+                        <div class="flex justify-center gap-4 mt-8">
+                            <div class="w-3 h-3 bg-brand-yellow rounded-full animate-bounce"></div>
+                            <div class="w-3 h-3 bg-brand-yellow rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                            <div class="w-3 h-3 bg-brand-yellow rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <div>
+                    <h2 class="text-4xl font-display font-bold text-slate-900 mb-6">Start Building Your Legacy</h2>
+                    <p class="text-slate-500 mb-8 text-lg">Questions about the AI intake system? Our team is ready to assist you with the transition from digital estimation to ground-breaking.</p>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-4">
+                            <div class="bg-brand-yellow p-3 rounded-lg text-slate-900">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-slate-800">Headquarters</h5>
+                                <p class="text-slate-500">123 Innovation Blvd, Tech District, CA 94043</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4">
+                            <div class="bg-brand-yellow p-3 rounded-lg text-slate-900">
+                                <i class="fa-solid fa-phone"></i>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-slate-800">Contact Us</h5>
+                                <p class="text-slate-500">+1 (555) 123-4567</p>
+                                <p class="text-slate-500">hello@buildai.com</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 rounded-2xl overflow-hidden shadow-lg h-96 w-full relative group">
+                    <!-- Placeholder Map -->
+                    <div class="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-105" style="background-image: url('https://images.unsplash.com/photo-1524661135-423995f22d0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80');">
+                        <div class="absolute inset-0 bg-slate-900/40 group-hover:bg-slate-900/30 transition"></div>
+                    </div>
+                    <div class="absolute bottom-6 left-6 bg-white p-4 rounded-lg shadow-xl max-w-xs">
+                        <p class="font-bold text-slate-900">Visit our Showroom</p>
+                        <p class="text-xs text-slate-500">Open Mon-Fri 9am-5pm</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+                <div class="col-span-2 md:col-span-1">
+                    <span class="font-display font-bold text-2xl text-white block mb-4">BUILD<span class="text-brand-yellow">AI</span></span>
+                    <p class="text-sm">The future of construction estimation and project visualization.</p>
+                </div>
+                <div>
+                    <h5 class="text-white font-bold mb-4 uppercase text-xs tracking-wider">Company</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" class="hover:text-brand-yellow transition">About Us</a></li>
+                        <li><a href="#" class="hover:text-brand-yellow transition">Careers</a></li>
+                        <li><a href="#" class="hover:text-brand-yellow transition">Press</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-white font-bold mb-4 uppercase text-xs tracking-wider">Services</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" class="hover:text-brand-yellow transition">Residential</a></li>
+                        <li><a href="#" class="hover:text-brand-yellow transition">Commercial</a></li>
+                        <li><a href="#" class="hover:text-brand-yellow transition">Renovation</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-white font-bold mb-4 uppercase text-xs tracking-wider">Legal</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" class="hover:text-brand-yellow transition">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-brand-yellow transition">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
+                <p>&copy; 2026 BuildAI Construction Group. All rights reserved developed by Zannatul.</p>
+                <div class="flex space-x-4 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-white"><i class="fa-brands fa-linkedin"></i></a>
+                    <a href="#" class="hover:text-white"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#" class="hover:text-white"><i class="fa-brands fa-instagram"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // State
+        let currentStep = 1;
+        let uploadedFiles = [];
+
+        function scrollToIntake() {
+            document.getElementById('intake-form').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function nextStep(step) {
+            // Validation
+            if (step === 1) {
+                const type = document.getElementById('projectType').value;
+                const budget = document.getElementById('budget').value;
+                if (!type || !budget) {
+                    showError("Please select a project type and budget range.");
+                    return;
+                }
+            } else if (step === 2) {
+                const name = document.getElementById('full-name').value;
+                const email = document.getElementById('email').value;
+                if (!name || !email) {
+                    showError("Please provide your name and email.");
+                    return;
+                }
+            }
+
+            // Logic
+            document.getElementById(`step-${step}-form`).classList.add('hidden');
+            document.getElementById(`step-${step + 1}-form`).classList.remove('hidden');
+            
+            // Progress Bar Update
+            document.getElementById(`progress-bar-${step}`).style.width = '0%';
+            const nextBar = document.getElementById(`progress-bar-${step + 1}`);
+            if(nextBar) nextBar.style.width = '100%';
+            nextBar.classList.remove('bg-slate-600');
+            nextBar.classList.add('bg-brand-yellow');
+
+            currentStep = step + 1;
+            clearError();
+        }
+
+        function prevStep(step) {
+            document.getElementById(`step-${step}-form`).classList.add('hidden');
+            document.getElementById(`step-${step - 1}-form`).classList.remove('hidden');
+            currentStep = step - 1;
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('error-msg');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function clearError() {
+            document.getElementById('error-msg').classList.add('hidden');
+        }
+
+        // File Upload Mock
+        document.getElementById('file-input').addEventListener('change', function(e) {
+            const list = document.getElementById('file-list');
+            const count = e.target.files.length;
+            if (count > 0) {
+                list.textContent = `${count} file(s) selected for upload`;
+                // In a real app, we'd upload to S3 here.
+            }
+        });
+
+        function submitForm() {
+            // Validation
+            const address = document.getElementById('address').value;
+            if(!address) {
+                showError("Please enter the property address.");
+                return;
+            }
+
+            // Show Processing
+            document.getElementById('step-3-form').classList.add('hidden');
+            document.getElementById('processing-state').classList.remove('hidden');
+
+            // Simulate AI Wait Time
+            setTimeout(() => {
+                launchDashboard();
+            }, 3000);
+        }
+
+        function launchDashboard() {
+            const dash = document.getElementById('dashboard-view');
+            dash.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Stop background scrolling
+            
+            // Initialize Chart
+            initChart();
+        }
+
+        function closeDashboard() {
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('hero').scrollIntoView({ behavior: 'smooth' });
+            document.body.style.overflow = 'auto';
+            
+            // Reset Form for demo
+            setTimeout(() => {
+                location.reload();
+            }, 500);
+        }
+
+        // Chart Logic
+        function initChart() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Labor', 'Materials', 'Permits', 'Contingency'],
+                    datasets: [{
+                        data: [120, 85, 15, 20],
+                        backgroundColor: [
+                            '#FACC15', // Brand Yellow
+                            '#1e293b', // Slate 800
+                            '#64748b', // Slate 500
+                            '#cbd5e1'  // Slate 300
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 10,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Chat Logic
+        const chatInput = document.getElementById('chatInput');
+        const chatContainer = document.getElementById('chat-container');
+
+        function sendChat() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            // User Message
+            addMessage(text, 'user');
+            chatInput.value = '';
+
+            // AI Response Simulation
+            setTimeout(() => {
+                const responses = [
+                    "I've adjusted the materials cost based on that change. The new estimate is $205,000.",
+                    "That's a great choice. I can source that specific finish from our preferred vendors.",
+                    "I've noted that requirement. It will be included in the final PDF proposal.",
+                    "Could you clarify if this applies to the first floor or the second floor?"
+                ];
+                const random = responses[Math.floor(Math.random() * responses.length)];
+                addMessage(random, 'ai');
+            }, 1000);
+        }
+
+        function addMessage(text, type) {
+            const div = document.createElement('div');
+            div.className = type === 'user' 
+                ? 'bg-brand-yellow text-slate-900 p-3 rounded-lg rounded-tr-none self-end max-w-[90%] ml-auto font-medium text-sm fade-in'
+                : 'bg-slate-800 text-white p-3 rounded-lg rounded-tl-none self-start max-w-[90%] fade-in';
+            div.textContent = text;
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Allow Enter key to send
+        chatInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') sendChat();
+        });
+
+    </script>
+</body>
+</html>
